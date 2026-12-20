@@ -87,7 +87,7 @@
   .live-foot{margin-top:10px;font-size:.92rem;color:var(--ink-soft)}
 
   /* Stats */
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
   .stat{padding:14px 6px 10px;text-align:center;border-radius:14px;background:#fff;border:1px solid rgba(216,189,138,.55);animation:pop .5s var(--ease) both}
   .stat:nth-child(2){animation-delay:.05s}.stat:nth-child(3){animation-delay:.1s}.stat:nth-child(4){animation-delay:.15s}.stat:nth-child(5){animation-delay:.2s}.stat:nth-child(6){animation-delay:.25s}
   .stat b{display:block;font-size:2rem;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -181,8 +181,8 @@
       <h2>Who's Coming</h2>
       <p>যারা আসছেন</p>
       <div class="big">
-        <div id="b-guests"><b id="s-guests">0</b><span>Guests coming</span></div>
-        <div id="b-fam"><b id="s-fam">0</b><span>Families</span></div>
+        <div id="b-guests"><b id="s-guests">0</b><span>Coming</span></div>
+        <div id="b-no"><b id="s-no">0</b><span>Declined</span></div>
       </div>
       <div class="split-labels"><span>Bride's side <b id="s-bride">0</b></span><span><b id="s-groom">0</b> Groom's side</span></div>
       <div class="bar"><i class="b" id="bar-b" style="width:50%"></i><i class="g" id="bar-g" style="width:50%"></i></div>
@@ -190,10 +190,8 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><b id="s-adults">0</b><span>Adults</span></div>
-      <div class="stat"><b id="s-kids">0</b><span>Children</span></div>
-      <div class="stat"><b id="s-no">0</b><span>Declined</span></div>
       <div class="stat"><b id="s-total">0</b><span>Replies</span></div>
+      <div class="stat"><b id="s-wishes">0</b><span>With wishes</span></div>
     </div>
 
     <div class="tools">
@@ -278,31 +276,28 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
 
   function renderStats(){
     const yes = rows.filter(r => r.attending), no = rows.filter(r => !r.attending);
-    const sum = (arr, f) => arr.reduce((a, r) => a + f(r), 0);
-    const adults = sum(yes, r => r.adults), kids = sum(yes, r => r.children);
-    const bride = sum(yes.filter(r => r.side === 'bride'), r => r.adults + r.children);
-    const groom = sum(yes.filter(r => r.side === 'groom'), r => r.adults + r.children);
+    const wishes = rows.filter(r => r.message).length;
+    const bride = yes.filter(r => r.side === 'bride').length;
+    const groom = yes.filter(r => r.side === 'groom').length;
     const bump = (boxId, valId, v) => {
       const prev = +$(valId).textContent;
       $(valId).textContent = v;
       if(v > prev && loadedOnce){ const b = $(boxId); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
     };
-    bump('b-guests', 's-guests', adults + kids);
-    bump('b-fam', 's-fam', yes.length);
+    bump('b-guests', 's-guests', yes.length);
+    bump('b-no', 's-no', no.length);
     $('live-foot').textContent = rows.length
-      ? `${adults + kids} loved ones coming from ${yes.length} famil${yes.length === 1 ? 'y' : 'ies'}` + (kids ? ` · incl. ${kids} children` : '')
+      ? `${yes.length} ${yes.length === 1 ? 'guest' : 'guests'} coming out of ${rows.length} ${rows.length === 1 ? 'reply' : 'replies'}`
       : 'No responses yet';
     loadedOnce = true;
-    $('s-no').textContent = no.length;
-    $('s-adults').textContent = adults;
-    $('s-kids').textContent = kids;
     $('s-total').textContent = rows.length;
+    $('s-wishes').textContent = wishes;
     $('s-bride').textContent = bride; $('s-groom').textContent = groom;
     const t = bride + groom;
     $('bar-b').style.width = (t ? bride/t*100 : 50) + '%';
     $('bar-g').style.width = (t ? groom/t*100 : 50) + '%';
     $('c-all').textContent = rows.length; $('c-yes').textContent = yes.length;
-    $('c-no').textContent = no.length; $('c-w').textContent = rows.filter(r => r.message).length;
+    $('c-no').textContent = no.length; $('c-w').textContent = wishes;
   }
 
   function filtered(){
@@ -344,12 +339,6 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
 
       const meta = el('div', 'g-meta');
       meta.appendChild(el('span', 'tag', r.side === 'bride' ? "Bride's side" : "Groom's side"));
-      if(r.attending){
-        const total = r.adults + r.children;
-        meta.appendChild(el('span', 'count',
-          `${total} ${total === 1 ? 'person' : 'people'} · ${r.adults} adult${r.adults === 1 ? '' : 's'}` +
-          (r.children ? `, ${r.children} child${r.children === 1 ? '' : 'ren'}` : '')));
-      }
       if(r.phone){
         const a = el('a', 'g-phone', r.phone); a.href = 'tel:' + r.phone.replace(/[^\d+]/g, '');
         meta.appendChild(a);
@@ -390,7 +379,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
 
   // ---------- CSV export (opens in Excel with Bangla intact) ----------
   $('csv').addEventListener('click', () => {
-    const head = ['Name','Phone','Side','Attending','Adults','Children','Total','Wishes','Submitted'];
+    const head = ['Name','Phone','Side','Attending','Wishes','Submitted'];
     const esc = v => {
       let s = v == null ? '' : String(v);
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
@@ -398,7 +387,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
     };
     const lines = [head.join(',')].concat(filtered().map(r => [
       r.name, r.phone, r.side === 'bride' ? 'Bride' : 'Groom', r.attending ? 'Yes' : 'No',
-      r.adults, r.children, r.adults + r.children, r.message, new Date(r.created_at).toLocaleString()
+      r.message, new Date(r.created_at).toLocaleString()
     ].map(esc).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\n')], {type:'text/csv;charset=utf-8'});
     const a = document.createElement('a');
