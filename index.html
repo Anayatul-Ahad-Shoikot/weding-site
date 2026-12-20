@@ -196,7 +196,7 @@
   @keyframes riseLite{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
   .lite .opened .stg{animation-name:riseLite}
   .lite .opened .name{animation-name:riseLite, shimmer}
-  .lite .thanks h3, .lite .thanks p, .lite .thanks .btn{animation-name:riseLite}
+  .lite .thanks h3, .lite .thanks p{animation-name:riseLite}
 
   /* Pause looping animations in sections that are off screen (saves battery & CPU) */
   .offscreen, .offscreen *, .offscreen *::before, .offscreen *::after{animation-play-state:paused!important}
@@ -425,7 +425,6 @@
   .thanks h3{font-family:var(--script);font-weight:400;font-size:2.5rem;color:var(--rose-deep);line-height:1.35;animation:rise .8s var(--ease) both .5s}
   .thanks p{font-size:1.15rem;margin-top:6px;animation:rise .8s var(--ease) both .7s}
   .thanks .bn{color:var(--ink-soft);font-size:1rem;animation-delay:.85s}
-  .thanks .btn{margin-top:20px;animation:rise .8s var(--ease) both 1s}
 
   /* ---------- Footer ---------- */
   footer{text-align:center;padding:40px 20px calc(48px + var(--safe-b));position:relative;z-index:6}
@@ -726,7 +725,6 @@
         <h3 id="thanks-title">Thank you!</h3>
         <p id="thanks-text">Your response has been received.</p>
         <p class="bn" id="thanks-bn">আপনার উত্তর পেয়েছি। ধন্যবাদ!</p>
-        <button type="button" class="btn ghost" id="again-btn">RSVP for another family · অন্য পরিবারের জন্য</button>
       </div>
     </div>
   </section>
@@ -998,18 +996,6 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
     t.hidden = false;
     t.scrollIntoView({behavior:'smooth', block:'center'});
   }
-  document.getElementById('again-btn').addEventListener('click', () => {
-    form.reset();
-    counts.adults = 1; counts.children = 0;
-    document.getElementById('o-adults').textContent = 1;
-    document.getElementById('o-children').textContent = 0;
-    renderTotal();
-    family.classList.remove('show');
-    note.textContent = '';
-    document.getElementById('thanks').hidden = true;
-    form.hidden = false;
-    form.elements.name.focus();
-  });
 })();
 </script>
 </body>
