@@ -356,7 +356,7 @@
   }
   .attend label::before{content:"";position:absolute;inset:6px;border-radius:94px 94px 13px 13px;border:1px solid rgba(216,189,138,.55);pointer-events:none;transition:border-color .35s}
   .attend label::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-150%) skewX(-18deg);opacity:0;pointer-events:none}
-  .attend label, .pills label, .stepper button{touch-action:manipulation}
+  .attend label, .pills label{touch-action:manipulation}
   .medal{
     width:62px;height:62px;border-radius:50%;display:grid;place-items:center;position:relative;
     background:linear-gradient(#fff,#fff) padding-box, conic-gradient(from 210deg,#e9d3a6,#b8935a,#f3e3c0,#b8935a,#e9d3a6) border-box;
@@ -393,25 +393,6 @@
   #att-no:checked + label .check{color:var(--sage)}
   #att-no:checked + label .medal{color:#5f7a5c}
   .attend input:focus-visible + label{outline:2px solid var(--rose-deep);outline-offset:3px}
-
-  /* Family counter */
-  .family{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s var(--ease), margin .55s;margin-bottom:0}
-  .family > div{overflow:hidden}
-  .family.show{grid-template-rows:1fr;margin-bottom:24px}
-  .family-box{border:1px solid rgba(216,189,138,.7);border-radius:16px;padding:16px 14px 12px;background:#fff}
-  .counter-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
-  .counter-row + .counter-row{border-top:1px dashed rgba(216,189,138,.6)}
-  .counter-row .who{font-size:1.12rem;line-height:1.25}
-  .counter-row .who small{display:block;font-size:.85rem;color:var(--ink-soft)}
-  .counter-row .who .bn{font-size:.85rem;color:var(--rose-deep)}
-  .stepper{display:flex;align-items:center;gap:6px}
-  .stepper button{width:44px;height:44px;border-radius:50%;border:1px solid var(--gold-soft);background:#fbefec;color:var(--rose-deep);font-size:1.5rem;line-height:1;cursor:pointer;transition:transform .15s}
-  .stepper button:active{transform:scale(.86)}
-  .stepper output{font-size:1.6rem;font-weight:500;min-width:2.2ch;text-align:center;display:inline-block}
-  .family-total{margin-top:10px;padding-top:12px;border-top:1px solid rgba(216,189,138,.7);display:flex;justify-content:space-between;align-items:baseline}
-  .family-total span{font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft)}
-  .family-total b{font-size:1.25rem;font-weight:600}
-  .family-total .bn{font-size:.95rem;color:var(--rose-deep);font-weight:400;margin-left:6px}
 
   .form-note{font-size:.95rem;color:var(--ink-soft);margin-top:12px;text-align:center;min-height:1.4em}
   .form-note.err{color:#a6433b;animation:shake .4s}
@@ -461,7 +442,6 @@
     .cd b{font-size:1.7rem}
     .attend .ttl{font-size:1.5rem}
     .attend label{min-height:186px}
-    .stepper button{width:40px;height:40px}
   }
   @media (prefers-reduced-motion:reduce){
     .petals,.sparkles{display:none}
@@ -701,31 +681,6 @@
           </div>
         </div>
 
-        <div class="family" id="family">
-          <div>
-            <span class="lbl">Family members joining <span class="bn">আপনার পরিবার থেকে কতজন আসছেন?</span></span>
-            <div class="family-box">
-              <div class="counter-row">
-                <div class="who">Adults<small>including you</small><span class="bn">প্রাপ্তবয়স্ক</span></div>
-                <div class="stepper" data-key="adults" data-min="1">
-                  <button type="button" data-d="-1" aria-label="Fewer adults">−</button>
-                  <output id="o-adults" aria-live="polite">1</output>
-                  <button type="button" data-d="1" aria-label="More adults">+</button>
-                </div>
-              </div>
-              <div class="counter-row">
-                <div class="who">Children<small>under 12</small><span class="bn">শিশু</span></div>
-                <div class="stepper" data-key="children" data-min="0">
-                  <button type="button" data-d="-1" aria-label="Fewer children">−</button>
-                  <output id="o-children" aria-live="polite">0</output>
-                  <button type="button" data-d="1" aria-label="More children">+</button>
-                </div>
-              </div>
-              <div class="family-total"><span>Total</span><b><span id="o-total">1</span> member(s)<span class="bn" id="o-total-bn">মোট ১ জন</span></b></div>
-            </div>
-          </div>
-        </div>
-
         <div class="field">
           <label class="lbl" for="f-msg">Wishes for the couple <span class="bn">শুভকামনা</span></label>
           <textarea id="f-msg" name="message" maxlength="1000" placeholder="Share your blessings and good wishes…"></textarea>
@@ -782,7 +737,6 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
   if(lite) document.documentElement.classList.add('lite');
 
   const configured = !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR-');
-  const bnNum = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
   function sbHeaders(){
     const h = {'apikey':SUPABASE_ANON_KEY, 'Content-Type':'application/json'};
@@ -1133,36 +1087,14 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
   // ---------- RSVP form ----------
   const form = document.getElementById('rsvp-form');
   const note = document.getElementById('form-note');
-  const family = document.getElementById('family');
   const btn = document.getElementById('submit-btn');
-  const counts = {adults:1, children:0};
-
-  function renderTotal(){
-    const t = counts.adults + counts.children;
-    const o = document.getElementById('o-total');
-    o.textContent = t; o.classList.remove('flip'); void o.offsetWidth; o.classList.add('flip');
-    document.getElementById('o-total-bn').textContent = 'মোট ' + bnNum(t) + ' জন';
-  }
-  document.querySelectorAll('.stepper').forEach(st => {
-    const key = st.dataset.key, min = +st.dataset.min, out = st.querySelector('output');
-    st.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      const v = Math.max(min, Math.min(30, counts[key] + (+b.dataset.d)));
-      if(v === counts[key]) return;
-      counts[key] = v; out.textContent = v;
-      out.classList.remove('flip'); void out.offsetWidth; out.classList.add('flip');
-      if(navigator.vibrate) navigator.vibrate(8);
-      renderTotal();
-    }));
-  });
 
   document.getElementById('att-yes').addEventListener('change', e => {
     if(navigator.vibrate) navigator.vibrate(15);
-    family.classList.add('show');
     const [x,y] = centerOf(e.target.nextElementSibling); burst(x, y, 18);
   });
   document.getElementById('att-no').addEventListener('change', () => {
     if(navigator.vibrate) navigator.vibrate(10);
-    family.classList.remove('show');
   });
 
   form.addEventListener('submit', async (e) => {
@@ -1179,7 +1111,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
     const coming = att.value === 'yes';
     if(form.elements.website && form.elements.website.value.trim()){
       const [x,y] = centerOf(btn);
-      showThanks(name, coming, coming ? counts.adults + counts.children : 0);
+      showThanks(name, coming);
       burst(x, y, 20);
       return;
     }
@@ -1188,8 +1120,8 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
       phone: form.elements.phone.value.trim() || null,
       side: side.value,
       attending: coming,
-      adults: coming ? counts.adults : 0,
-      children: coming ? counts.children : 0,
+      adults: coming ? 1 : 0,
+      children: 0,
       message: form.elements.message.value.trim() || null
     };
 
@@ -1201,7 +1133,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
       if(!res.ok) throw new Error('status ' + res.status);
       const [x,y] = centerOf(btn);
       if(music) music.chime();
-      showThanks(name, coming, row.adults + row.children);
+      showThanks(name, coming);
       if(navigator.vibrate) navigator.vibrate([30,50,30]);
       burst(x, y, coming ? (lite ? 34 : 60) : (lite ? 16 : 24));
     }catch(err){
@@ -1216,15 +1148,15 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
     note.className = 'form-note err'; note.textContent = msg;
     if(focusEl) focusEl.focus();
   }
-  function showThanks(name, coming, total){
+  function showThanks(name, coming){
     form.hidden = true;
     const first = name.split(/\s+/)[0];
     document.getElementById('thanks-title').textContent = coming ? 'See you there, ' + first + '!' : 'Thank you, ' + first;
     document.getElementById('thanks-text').textContent = coming
-      ? `We\u2019ve saved ${total} seat${total > 1 ? 's' : ''} for your family on 23 December.`
+      ? 'We\u2019re delighted to celebrate with you on 23 December.'
       : 'You\u2019ll be missed. Thank you for your kind wishes.';
     document.getElementById('thanks-bn').textContent = coming
-      ? `আপনার পরিবারের ${bnNum(total)} জনের জন্য অপেক্ষায় রইলাম। ধন্যবাদ!`
+      ? '২৩ ডিসেম্বর আপনার সাথে আনন্দ ভাগাভাগি করার অপেক্ষায় রইলাম। ধন্যবাদ!'
       : 'আপনার শুভকামনার জন্য ধন্যবাদ।';
     const t = document.getElementById('thanks');
     t.hidden = false;
