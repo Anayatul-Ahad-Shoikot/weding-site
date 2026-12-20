@@ -707,6 +707,11 @@
           <textarea id="f-msg" name="message" maxlength="1000" placeholder="Share your blessings and good wishes…"></textarea>
         </div>
 
+        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+          <label for="f-hp">Website</label>
+          <input type="text" id="f-hp" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
         <div class="submit-row">
           <button type="submit" class="btn solid" id="submit-btn">Send RSVP · পাঠান</button>
         </div>
@@ -740,8 +745,8 @@
    SUPABASE SETTINGS — paste your values here
    Dashboard → Project Settings → API
    ========================================================= */
-const SUPABASE_URL = 'https://YOUR-PROJECT-ID.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
+const SUPABASE_URL = 'https://uxbaknkaolhnfzngwmhz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
 
 (function(){
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -941,6 +946,12 @@ const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
     if(!configured) return fail('RSVP is not connected yet. Please try again later. · এখনও সংযুক্ত হয়নি।');
 
     const coming = att.value === 'yes';
+    if(form.elements.website && form.elements.website.value.trim()){
+      const [x,y] = centerOf(btn);
+      showThanks(name, coming, coming ? counts.adults + counts.children : 0);
+      burst(x, y, 20);
+      return;
+    }
     const row = {
       name,
       phone: form.elements.phone.value.trim() || null,

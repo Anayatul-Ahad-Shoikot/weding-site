@@ -226,8 +226,8 @@
 /* =========================================================
    SUPABASE SETTINGS — same values as in index.html
    ========================================================= */
-const SUPABASE_URL = 'https://YOUR-PROJECT-ID.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
+const SUPABASE_URL = 'https://uxbaknkaolhnfzngwmhz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
 
 (function(){
   const $ = id => document.getElementById(id);
@@ -391,7 +391,11 @@ const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
   // ---------- CSV export (opens in Excel with Bangla intact) ----------
   $('csv').addEventListener('click', () => {
     const head = ['Name','Phone','Side','Attending','Adults','Children','Total','Wishes','Submitted'];
-    const esc = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+    const esc = v => {
+      let s = v == null ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    };
     const lines = [head.join(',')].concat(filtered().map(r => [
       r.name, r.phone, r.side === 'bride' ? 'Bride' : 'Groom', r.attending ? 'Yes' : 'No',
       r.adults, r.children, r.adults + r.children, r.message, new Date(r.created_at).toLocaleString()
