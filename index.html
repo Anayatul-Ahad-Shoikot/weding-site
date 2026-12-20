@@ -432,6 +432,27 @@
   footer p{color:var(--ink-soft);font-size:1rem}
   footer .bn{color:var(--rose-deep)}
 
+  /* ---------- Soft wedding music button ---------- */
+  .music-btn{
+    position:fixed;right:16px;bottom:calc(16px + var(--safe-b));z-index:40;
+    display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 12px;border-radius:999px;
+    border:1px solid var(--gold-soft);background:rgba(255,250,244,.94);color:var(--ink);
+    font-family:var(--serif);font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;
+    box-shadow:0 10px 24px -10px rgba(74,55,49,.35);cursor:pointer;touch-action:manipulation;
+    opacity:0;transform:translateY(12px);pointer-events:none;
+    transition:opacity .6s var(--ease), transform .6s var(--ease), border-color .2s, background .2s
+  }
+  body.opened .music-btn.ready{opacity:1;transform:none;pointer-events:auto}
+  .music-btn:active{transform:scale(.94)}
+  .music-btn:focus-visible{outline:2px solid var(--rose-deep);outline-offset:3px}
+  .music-bars{display:inline-flex;align-items:flex-end;gap:2.5px;height:14px;width:14px;justify-content:center}
+  .music-bars i{display:block;width:2.5px;border-radius:2px;background:var(--rose-deep);height:5px;transition:height .25s}
+  .music-btn.playing .music-bars i{animation:mbar 1.1s ease-in-out infinite}
+  .music-btn.playing .music-bars i:nth-child(2){animation-delay:.22s}
+  .music-btn.playing .music-bars i:nth-child(3){animation-delay:.44s}
+  .music-btn:not(.playing) .music-bars i{background:var(--ink-soft);opacity:.55;height:3px}
+  @keyframes mbar{0%,100%{height:4px}50%{height:14px}}
+
   @media (max-width:360px){
     .card{padding:62px 18px 50px}
     .corner{width:104px;height:104px}
@@ -501,6 +522,10 @@
 
 <div class="sparkles" id="sparkles" aria-hidden="true"></div>
 <div class="petals" id="petals" aria-hidden="true"></div>
+<button type="button" class="music-btn" id="music-btn" aria-label="Toggle wedding music" aria-pressed="false" hidden>
+  <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span id="music-lbl">Music</span>
+</button>
 
 <div class="app">
 <main>
@@ -787,6 +812,213 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
   }
   const centerOf = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
 
+  // ---------- Soft wedding music (Web Audio harp, celesta & warm pad) ----------
+  const musicBtn = document.getElementById('music-btn');
+  const musicLbl = document.getElementById('music-lbl');
+  const music = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    musicBtn.hidden = false;
+    musicBtn.classList.add('ready');
+
+    // D major frequencies (warm romantic Canon-in-D / wedding harp progression)
+    const N = {
+      E3:164.81, Fs3:185.00, G3:196.00, A3:220.00, B3:246.94, Cs4:277.18,
+      D4:293.66, E4:329.63, Fs4:369.99, G4:392.00, A4:440.00, B4:493.88,
+      Cs5:554.37, D5:587.33, E5:659.25, Fs5:739.99, G5:783.99, A5:880.00
+    };
+    const CHORDS = [
+      [N.D4, N.Fs4, N.A4, N.D5],     // D
+      [N.Cs4, N.E4, N.A4, N.E5],     // A/C#
+      [N.B3, N.D4, N.Fs4, N.A4],     // Bm7
+      [N.Fs3, N.A3, N.Cs4, N.E4],    // F#m7
+      [N.G3, N.B3, N.D4, N.Fs4],     // Gmaj7
+      [N.Fs3, N.A3, N.D4, N.Fs4],    // D/F#
+      [N.E3, N.G3, N.B3, N.D4],      // Em7
+      [N.A3, N.Cs4, N.E4, N.G4]      // A7
+    ];
+    const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+    // Sparse lyrical melody notes across the 64 eighth-note steps
+    const MELODY = {
+      0:N.Fs5, 3:N.E5, 6:N.D5,
+      8:N.E5, 11:N.Cs5, 14:N.A4,
+      16:N.D5, 19:N.Fs5, 22:N.A5,
+      24:N.Fs5, 27:N.E5, 30:N.Cs5,
+      32:N.B4, 35:N.D5, 38:N.G5,
+      40:N.Fs5, 43:N.D5, 46:N.A4,
+      48:N.B4, 51:N.D5, 54:N.E5,
+      56:N.E5, 60:N.Cs5, 62:N.D5
+    };
+    const STEP = 0.44; // ~68 BPM eighth notes
+
+    let ctx = null, master = null, verbIn = null;
+    let timer = null, step = 0, nextTime = 0;
+    let wanted = false, active = false;
+
+    function init(){
+      if(ctx) return;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 3;
+
+      master = ctx.createGain();
+      master.gain.value = 0;
+
+      // Soft filtered echo for dreamy wedding hall ambiance
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.value = 0.38;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.28;
+      const damp = ctx.createBiquadFilter();
+      damp.type = 'lowpass';
+      damp.frequency.value = 1350;
+      verbIn = ctx.createGain();
+      verbIn.gain.value = 0.36;
+
+      verbIn.connect(delay);
+      delay.connect(damp);
+      damp.connect(fb);
+      fb.connect(delay);
+      damp.connect(master);
+
+      master.connect(comp);
+      comp.connect(ctx.destination);
+    }
+
+    function playPluck(freq, t, vol, dur, isBell){
+      if(!ctx || !master) return;
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+
+      osc.type = isBell ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(isBell ? freq * 2 : freq, t);
+
+      const subGain = ctx.createGain();
+      subGain.gain.setValueAtTime(isBell ? 0.14 : 0.35, t);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(isBell ? 3200 : 1900, t);
+      lp.frequency.exponentialRampToValueAtTime(700, t + dur);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + (isBell ? 0.015 : 0.024));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      osc.connect(lp);
+      sub.connect(subGain);
+      subGain.connect(lp);
+      lp.connect(g);
+      g.connect(master);
+      if(verbIn) g.connect(verbIn);
+
+      osc.start(t); sub.start(t);
+      osc.stop(t + dur + 0.05); sub.stop(t + dur + 0.05);
+    }
+
+    function playPad(chord, t){
+      if(!ctx || !master) return;
+      const dur = STEP * 8;
+      chord.slice(0, 3).forEach(freq => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.022, t + 0.9);
+        g.gain.setValueAtTime(0.022, t + dur - 0.9);
+        g.gain.linearRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(t);
+        osc.stop(t + dur + 0.05);
+      });
+    }
+
+    function schedule(){
+      if(!active || !ctx) return;
+      while(nextTime < ctx.currentTime + 0.35){
+        const bar = Math.floor(step / 8) % CHORDS.length;
+        const pos = step % 8;
+        const chord = CHORDS[bar];
+
+        if(pos === 0) playPad(chord, nextTime);
+        playPluck(chord[ARP[pos]], nextTime, pos === 0 ? 0.095 : 0.068, 1.5, false);
+
+        const mel = MELODY[step % 64];
+        if(mel) playPluck(mel, nextTime, 0.055, 1.9, true);
+
+        nextTime += STEP;
+        step = (step + 1) % 64;
+      }
+    }
+
+    function syncUI(){
+      musicBtn.classList.toggle('playing', wanted);
+      musicBtn.setAttribute('aria-pressed', wanted ? 'true' : 'false');
+      musicLbl.textContent = wanted ? 'Music On' : 'Muted';
+    }
+
+    function start(withSparkle){
+      init();
+      wanted = true;
+      active = true;
+      syncUI();
+      if(ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.linearRampToValueAtTime(0.45, now + 1.8);
+
+      if(withSparkle){
+        [N.D4, N.Fs4, N.A4, N.D5, N.Fs5, N.A5].forEach((f, i) => {
+          playPluck(f, now + 0.08 + i * 0.09, 0.075, 1.8, true);
+        });
+        nextTime = now + 0.9;
+      } else {
+        nextTime = now + 0.08;
+      }
+      clearInterval(timer);
+      timer = setInterval(schedule, 120);
+      schedule();
+    }
+
+    function pause(keepWanted){
+      if(!keepWanted) wanted = false;
+      active = false;
+      clearInterval(timer);
+      syncUI();
+      if(ctx && master){
+        const now = ctx.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(master.gain.value, now);
+        master.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+        setTimeout(() => { if(!active && ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 500);
+      }
+    }
+
+    function chime(){
+      if(!wanted || !ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      [N.D5, N.Fs5, N.A5].forEach((f, i) => playPluck(f, now + i * 0.11, 0.08, 1.7, true));
+    }
+
+    musicBtn.addEventListener('click', () => {
+      if(wanted) pause(false); else start(false);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if(!wanted) return;
+      if(document.hidden) pause(true);
+      else if(!active) start(false);
+    });
+
+    return { start, chime };
+  })();
+
   // ---------- Envelope ----------
   const intro = document.getElementById('intro');
   const env = document.getElementById('envelope');
@@ -794,6 +1026,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
   env.addEventListener('click', () => {
     if(opened) return; opened = true;
     if(navigator.vibrate) navigator.vibrate([20,40,20]);
+    if(music) music.start(true);
     env.classList.add('open');
     intro.classList.add('open');
     const r = env.getBoundingClientRect();
@@ -967,6 +1200,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rtdjtFTn-7S_gGG1dX5XmA_SS6wDFWE';
       });
       if(!res.ok) throw new Error('status ' + res.status);
       const [x,y] = centerOf(btn);
+      if(music) music.chime();
       showThanks(name, coming, row.adults + row.children);
       if(navigator.vibrate) navigator.vibrate([30,50,30]);
       burst(x, y, coming ? (lite ? 34 : 60) : (lite ? 16 : 24));
