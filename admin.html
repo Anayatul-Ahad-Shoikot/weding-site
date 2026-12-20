@@ -6,14 +6,18 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f6e6e0">
 <title>Guest List · Sayma &amp; Sajid</title>
+<!-- Fonts (same as before), with an early connection to the font server for speed -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes@5/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400-italic.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-bengali@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-bengali@5/600.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+
   :root{
     --ivory:#fbf6ef;--paper:#fffaf4;--blush:#f3d9d3;--rose:#d99a92;--rose-deep:#b56f68;
     --sage:#8fa58a;--sage-deep:#5f7a5c;--gold:#b8935a;--gold-soft:#d8bd8a;--ink:#4a3731;--ink-soft:#7a645c;
@@ -63,8 +67,27 @@
   .who{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 16px;font-size:.92rem;color:var(--ink-soft)}
   .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+  /* Who's coming (live) */
+  .live{padding:20px 16px 16px;text-align:center;background:linear-gradient(160deg,#fffaf4 0%,#fbefec 100%)}
+  .live h2{font-family:var(--script);font-weight:400;font-size:2.2rem;line-height:1.35;padding-top:.06em}
+  .live h2 + p{font-family:var(--bn);color:var(--rose-deep);font-size:.95rem;margin-bottom:12px}
+  .live-badge{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 10px;border-radius:999px;background:#fff;border:1px solid rgba(181,111,104,.35);font-size:.7rem;letter-spacing:.25em;text-transform:uppercase;color:var(--rose-deep)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#d0574d;position:relative}
+  .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #d0574d;animation:ring 1.6s ease-out infinite}
+  @keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+  .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .big div{background:#fff;border-radius:14px;padding:14px 6px 10px;border:1px solid rgba(216,189,138,.5)}
+  .big div:first-child{background:linear-gradient(160deg,#cf8e86,#a9605a);border-color:#a9605a;color:#fff}
+  .big div:first-child span{color:#fbe3dd}
+  .big b{display:block;font-size:2.6rem;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+  .big span{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft)}
+  .big .bump b{animation:bump .6s var(--ease)}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.2)}100%{transform:scale(1)}}
+  .live .split-labels{margin-top:14px}
+  .live-foot{margin-top:10px;font-size:.92rem;color:var(--ink-soft)}
+
   /* Stats */
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
   .stat{padding:14px 6px 10px;text-align:center;border-radius:14px;background:#fff;border:1px solid rgba(216,189,138,.55);animation:pop .5s var(--ease) both}
   .stat:nth-child(2){animation-delay:.05s}.stat:nth-child(3){animation-delay:.1s}.stat:nth-child(4){animation-delay:.15s}.stat:nth-child(5){animation-delay:.2s}.stat:nth-child(6){animation-delay:.25s}
   .stat b{display:block;font-size:2rem;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -153,17 +176,24 @@
   <div id="v-dash" hidden>
     <div class="who"><span id="w-email"></span><button class="btn sm" data-signout>Sign out</button></div>
 
-    <div class="stats">
-      <div class="stat hl"><b id="s-guests">0</b><span>Guests coming</span></div>
-      <div class="stat"><b id="s-fam">0</b><span>Families</span></div>
-      <div class="stat"><b id="s-no">0</b><span>Declined</span></div>
-      <div class="stat"><b id="s-adults">0</b><span>Adults</span></div>
-      <div class="stat"><b id="s-kids">0</b><span>Children</span></div>
-      <div class="stat"><b id="s-total">0</b><span>Responses</span></div>
-    </div>
-    <div class="card split">
+    <div class="card live">
+      <span class="live-badge"><span class="dot"></span>Live</span>
+      <h2>Who's Coming</h2>
+      <p>যারা আসছেন</p>
+      <div class="big">
+        <div id="b-guests"><b id="s-guests">0</b><span>Guests coming</span></div>
+        <div id="b-fam"><b id="s-fam">0</b><span>Families</span></div>
+      </div>
       <div class="split-labels"><span>Bride's side <b id="s-bride">0</b></span><span><b id="s-groom">0</b> Groom's side</span></div>
       <div class="bar"><i class="b" id="bar-b" style="width:50%"></i><i class="g" id="bar-g" style="width:50%"></i></div>
+      <p class="live-foot" id="live-foot">No responses yet</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="s-adults">0</b><span>Adults</span></div>
+      <div class="stat"><b id="s-kids">0</b><span>Children</span></div>
+      <div class="stat"><b id="s-no">0</b><span>Declined</span></div>
+      <div class="stat"><b id="s-total">0</b><span>Replies</span></div>
     </div>
 
     <div class="tools">
@@ -208,7 +238,7 @@ const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
   if(!configured || !window.supabase){ show('v-config'); return; }
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  let rows = [], status = 'all', side = 'all', query = '', timer = null;
+  let rows = [], status = 'all', side = 'all', query = '', timer = null, loadedOnce = false;
 
   // ---------- Auth ----------
   async function route(session){
@@ -220,7 +250,8 @@ const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
     $('w-email').textContent = 'Signed in as ' + email;
     show('v-dash');
     load();
-    timer = setInterval(() => { if(document.visibilityState === 'visible') load(true); }, 30000);
+    timer = setInterval(() => { if(document.visibilityState === 'visible') load(true); }, 15000);
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') load(true); });
   }
 
   $('v-login').addEventListener('submit', async e => {
@@ -251,8 +282,17 @@ const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
     const adults = sum(yes, r => r.adults), kids = sum(yes, r => r.children);
     const bride = sum(yes.filter(r => r.side === 'bride'), r => r.adults + r.children);
     const groom = sum(yes.filter(r => r.side === 'groom'), r => r.adults + r.children);
-    $('s-guests').textContent = adults + kids;
-    $('s-fam').textContent = yes.length;
+    const bump = (boxId, valId, v) => {
+      const prev = +$(valId).textContent;
+      $(valId).textContent = v;
+      if(v > prev && loadedOnce){ const b = $(boxId); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+    };
+    bump('b-guests', 's-guests', adults + kids);
+    bump('b-fam', 's-fam', yes.length);
+    $('live-foot').textContent = rows.length
+      ? `${adults + kids} loved ones coming from ${yes.length} famil${yes.length === 1 ? 'y' : 'ies'}` + (kids ? ` · incl. ${kids} children` : '')
+      : 'No responses yet';
+    loadedOnce = true;
     $('s-no').textContent = no.length;
     $('s-adults').textContent = adults;
     $('s-kids').textContent = kids;
